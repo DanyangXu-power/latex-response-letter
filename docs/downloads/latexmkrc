@@ -1,0 +1,15 @@
+# Optional companion for a pdfLaTeX paper and Response_Letter.tex at project root.
+# Install as latexmkrc only if your project has no configuration of its own.
+# Only a literal, uncommented \loadmanuscript{Name} on its own line is read.
+# The nested build ignores this file and does not write the letter.
+if (-f 'Response_Letter.tex') {
+    open my $letter, '<', 'Response_Letter.tex' or die "Cannot read Response_Letter.tex: $!";
+    my ($paper) = map {
+        /^\s*\\loadmanuscript\{([A-Za-z0-9][A-Za-z0-9_-]*)\}\s*(?:%.*)?$/
+    } <$letter>;
+    close $letter;
+    if (defined $paper && lc($paper) ne 'response_letter' && -f "$paper.tex") {
+        system('latexmk', '-norc', '-pdf', '-interaction=nonstopmode', '-halt-on-error', "$paper.tex")
+            == 0 or die "Could not compile $paper.tex";
+    }
+}

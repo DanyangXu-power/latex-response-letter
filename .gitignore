@@ -1,0 +1,20 @@
+# Write actual replies in a separate, private project.
+*.aux
+*.bbl
+*.blg
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz
+*.toc
+*.pdf
+*.zip
+!docs/downloads/*.pdf
+!docs/downloads/*.zip
+*.pyc
+__pycache__/
+node_modules/
+ReplyTools-draft*.json
+.DS_Store
+Thumbs.db

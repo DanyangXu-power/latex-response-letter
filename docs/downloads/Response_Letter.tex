@@ -1,0 +1,643 @@
+% !TeX program = pdflatex
+% ReplyTools | Compile twice with pdfLaTeX to update contents and links.
+% 1. Enter the title. Empty optional fields stay off the cover.
+% 2. Replace each whole \TODO{...} with your text. Keep \rev{...} for changes.
+% 3. Copy a comment + reply together. Update BOTH R1-1 and com:R1-1.
+%    Delete revisionbox for a clarification or repeat it for multiple changes.
+\documentclass[11pt,a4paper]{article}
+% Chinese text: switch to XeLaTeX and uncomment the next line.
+% \usepackage[UTF8,scheme=plain]{ctex}
+% <ReplyTools style>  Skip to "EDIT HERE" below.
+\makeatletter
+\RequirePackage[a4paper,margin=2.25cm,top=2.35cm,bottom=2.35cm]{geometry}
+\RequirePackage{iftex}
+\ifPDFTeX
+  \RequirePackage[T1]{fontenc}
+  \RequirePackage[utf8]{inputenc}
+  \RequirePackage{newtxtext}
+\else
+  \RequirePackage{fontspec}
+  \IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}{}
+\fi
+\RequirePackage{microtype,setspace,amsmath,amssymb,graphicx}
+\RequirePackage{booktabs,array,enumitem,xcolor}
+\RequirePackage[skins,breakable]{tcolorbox}
+\RequirePackage{titlesec,tocloft,fancyhdr,etoolbox,needspace,xparse}
+% Save unlinked bibliography readers before hyperref patches them.
+\let\RRPlainBibitem\@bibitem
+\let\RRPlainLBibitem\@lbibitem
+\RequirePackage{bibentry}
+\RequirePackage{xr-hyper}
+
+\definecolor{reviewerblue}{HTML}{234B79}
+\definecolor{reviewerborder}{HTML}{7596BC}
+\definecolor{reviewerbg}{HTML}{F4F7FB}
+\definecolor{reviewertitlebg}{HTML}{E5EDF8}
+\definecolor{responsegreen}{HTML}{176B57}
+\definecolor{changedarkred}{HTML}{933E48}
+\definecolor{revisionred}{HTML}{BA2636}
+\definecolor{todoorange}{HTML}{A75C10}
+\RequirePackage[
+  colorlinks=true,linkcolor=reviewerblue,citecolor=reviewerblue,
+  urlcolor=reviewerblue,filecolor=reviewerblue,
+  linktoc=all,bookmarksnumbered=false,bookmarksopen=true,
+  bookmarksopenlevel=1,pdfpagemode=UseOutlines,pdfstartview=FitH
+]{hyperref}
+\RequirePackage{bookmark}
+\RequirePackage[nameinlink,capitalize]{cleveref}
+
+\setstretch{1.12}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.35em}
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{1}
+\raggedbottom
+\titleformat{\section}{\Large\bfseries\color{reviewerblue}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1em}{0.65em}
+\setlength{\cftbeforesecskip}{0.5em}
+\renewcommand{\cfttoctitlefont}{\Large\bfseries\color{reviewerblue}}
+% Printed page labels remain identifiable after a submission system merges PDFs.
+\renewcommand{\thepage}{RL-\arabic{page}}
+\providecommand{\PaperTitle}{}
+\providecommand{\PaperID}{}
+\providecommand{\PaperAuthors}{}
+\providecommand{\JournalName}{}
+\providecommand{\RevisionRound}{}
+\providecommand{\OpeningStatement}{}
+\newcommand{\CurrentReviewer}{E}
+\newcommand{\CurrentReviewerName}{Editor}
+\newcommand{\CurrentCommentID}{}
+\newcommand{\CurrentCommentLabel}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{reviewerblue}{\PaperID}}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[L]{\footnotesize\hyperlink{nav:contents}{Contents}}
+\fancyfoot[C]{\thepage}
+\fancyfoot[R]{\footnotesize Response Letter}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\headheight}{15pt}
+\setlength{\emergencystretch}{1.5em}
+
+\newcommand{\makecover}{%
+  \hypersetup{pdftitle={Response Letter},pdfsubject={\JournalName}}%
+  \begingroup
+  \thispagestyle{plain}
+  \pdfbookmark[0]{Response Letter}{nav:cover}
+  \begin{center}
+    \vspace*{8pt}
+    {\fontsize{26}{32}\selectfont\bfseries\color{reviewerblue}Response Letter\par}
+    \ifdefempty{\JournalName}{}{\vspace{6pt}{\large\itshape\JournalName\par}}
+    \vspace{20pt}
+    {\Large\bfseries\ifdefempty{\PaperTitle}{\TODO{Manuscript title}}{\PaperTitle}\par}
+    \ifdefempty{\PaperAuthors}{}{\vspace{6pt}\PaperAuthors\par}
+    \vspace{10pt}
+    \ifdefempty{\PaperID}{}{\textbf{Manuscript ID:} \PaperID\par}
+    \ifdefempty{\RevisionRound}{}{\textbf{Revision:} \RevisionRound\par}
+    \vspace{8pt}
+    \textcolor{reviewerborder}{\rule{\linewidth}{0.5pt}}
+  \end{center}
+  \ifdefempty{\OpeningStatement}{}{%
+    \noindent Dear Editor and Reviewers,\par
+    \noindent\OpeningStatement\par}
+  \vspace{12pt}
+  \hypertarget{nav:contents}{}
+  \bookmark[dest=nav:contents,level=1]{Contents}
+  \tableofcontents
+  \par\medskip
+  {\small\noindent\color{reviewerblue}Page numbers beginning with RL refer to
+   this letter. Select a name above to jump to the corresponding responses.\par}
+  \par\endgroup
+  \clearpage
+}
+
+\newcommand{\reviewersection}[2]{%
+  \clearpage
+  \gdef\CurrentReviewer{#1}%
+  \gdef\CurrentReviewerName{#2}%
+  \gdef\CurrentCommentID{}\gdef\CurrentCommentLabel{}%
+  \hypertarget{reviewer:#1}{}%
+  \section{Comments from #2}\label{sec:#1}%
+  \markboth{#2}{#2}%
+}
+\newif\ifRRpending
+\newcommand{\TODO}[1]{\global\RRpendingtrue\textcolor{todoorange}{\textit{[#1]}}}
+\AtEndDocument{\ifRRpending
+  \PackageWarningNoLine{replytools}{Unfinished fields remain. Check the title and all TODOs}%
+\fi}
+\newcommand{\rev}[1]{{\color{revisionred}#1}}
+\newcommand{\generalresponse}{%
+  \par\noindent\textbf{\textcolor{responsegreen}{General response:}}\space}
+\newcommand{\manuscriptchange}{%
+  \par\smallskip\noindent\textbf{\textcolor{changedarkred}{Changes in the revised manuscript:}}\par}
+\newcommand{\manuscriptlocation}[1]{%
+  \par\noindent\textbf{Revised-manuscript location:} #1\par}
+
+\tcbset{reviewbox/.style={enhanced,breakable,
+  colback=reviewerbg,colframe=reviewerborder,boxrule=0.65pt,arc=2pt,
+  left=11pt,right=11pt,top=11pt,bottom=8pt,
+  before skip=12pt,after skip=5pt,fonttitle=\bfseries\small,
+  coltitle=reviewerblue,
+  attach boxed title to top left={xshift=12pt,yshift=-2mm},
+  boxed title style={colback=reviewertitlebg,colframe=reviewerborder,
+    boxrule=0.65pt,arc=2pt,left=7pt,right=7pt,top=2pt,bottom=2pt}}}
+\newtcolorbox{reviewoverview}{reviewbox,title={General comment}}
+\newcounter{reviewcomment}
+\newcounter{authorreply}
+\newcounter{revisionentry}
+\newcounter{revisionpart}
+\renewcommand{\theHreviewcomment}{\arabic{reviewcomment}}
+\renewcommand{\theHauthorreply}{\arabic{authorreply}}
+\renewcommand{\theHrevisionentry}{\arabic{revisionentry}}
+\crefname{comment}{Comment}{Comments}
+\Crefname{comment}{Comment}{Comments}
+\crefname{authorreply}{Response}{Responses}
+\Crefname{authorreply}{Response}{Responses}
+% Imported theorem types need display names in the response document too.
+\crefname{proposition}{Proposition}{Propositions}
+\Crefname{proposition}{Proposition}{Propositions}
+\crefname{remark}{Remark}{Remarks}
+\Crefname{remark}{Remark}{Remarks}
+\crefname{theorem}{Theorem}{Theorems}
+\Crefname{theorem}{Theorem}{Theorems}
+\crefname{lemma}{Lemma}{Lemmas}
+\Crefname{lemma}{Lemma}{Lemmas}
+\crefname{corollary}{Corollary}{Corollaries}
+\Crefname{corollary}{Corollary}{Corollaries}
+\crefname{definition}{Definition}{Definitions}
+\Crefname{definition}{Definition}{Definitions}
+\crefname{assumption}{Assumption}{Assumptions}
+\Crefname{assumption}{Assumption}{Assumptions}
+
+\newcommand{\RRCommentTarget}[3]{%
+  \renewcommand{\thereviewcomment}{#1}%
+  \refstepcounter{reviewcomment}\label[comment]{#2}%
+  \ifstrempty{#3}
+    {\bookmark[dest=\@currentHref,level=2]{Comment #1}}
+    {\bookmark[dest=\@currentHref,level=2]{Comment #1 -- #3}}%
+}
+\newcommand{\commentref}[1]{%
+  \hyperref[#1]{Comment~\ref*{#1} (\pageref*{#1})}}
+\newcommand{\responseref}[1]{%
+  \hyperref[resp:#1]{Response to Comment~\ref*{#1} (\pageref*{resp:#1})}}
+\newcommand{\revisionref}[2][1]{%
+  \hyperref[rev:#2:#1]{Revision for Comment~\ref*{#2} (\pageref*{rev:#2:#1})}}
+\NewDocumentEnvironment{reviewcommentbox}{O{} m m}{%
+  \par\Needspace{6\baselineskip}%
+  \gdef\CurrentCommentID{#2}\gdef\CurrentCommentLabel{#3}%
+  \setcounter{revisionpart}{0}\RRResetCommentReferences
+  \begin{tcolorbox}[reviewbox,title={Comment~#2},
+    phantom={\RRCommentTarget{#2}{#3}{#1}}]%
+}{\end{tcolorbox}}
+
+\newcommand{\authorresponse}{%
+  \par\Needspace{4\baselineskip}\noindent
+  \renewcommand{\theauthorreply}{\CurrentCommentID}%
+  \refstepcounter{authorreply}\label[authorreply]{resp:\CurrentCommentLabel}%
+  \bookmark[dest=\@currentHref,level=3]{Response}%
+  \textbf{\textcolor{responsegreen}{Response to Comment~\CurrentCommentID:}}%
+  \par\nobreak\ignorespaces}
+\NewDocumentEnvironment{reply}{}{\authorresponse}{%
+  \par\replyreferences\par\medskip}
+
+\newcommand{\RRRevisionTarget}{%
+  \renewcommand{\therevisionentry}{\CurrentCommentID}%
+  \refstepcounter{revisionentry}%
+  \label{rev:\CurrentCommentLabel:\arabic{revisionpart}}%
+  \bookmark[dest=\@currentHref,level=3]{Revision}%
+}
+\NewDocumentEnvironment{revisionbox}{O{}}{%
+  \stepcounter{revisionpart}%
+  \begin{tcolorbox}[enhanced,breakable,use color stack,colback=white,
+    colframe=changedarkred!50,boxrule=0.5pt,
+    borderline west={2pt}{0pt}{changedarkred},arc=2pt,
+    left=10pt,right=10pt,top=7pt,bottom=7pt,
+    before skip=6pt,after skip=8pt,
+    title={Revision for Comment~\CurrentCommentID},
+    fonttitle=\bfseries\small,coltitle=changedarkred,colbacktitle=white,
+    phantom={\RRRevisionTarget},
+    before upper={\setlength{\parindent}{2em}\setlength{\parskip}{0.35em}}]%
+    \ifstrempty{#1}{}{\noindent\textbf{Location:} #1\par\smallskip}%
+}{\end{tcolorbox}}
+
+% Optional manuscript labels: import numbering, without relying on remote links.
+% Call \loadmanuscript{Manuscript} in the preamble after compiling that manuscript.
+\newcommand{\loadmanuscript}[1]{%
+  \typeout{(#1.tex)}%
+  \typeout{(#1.aux)}%
+  \begingroup
+  % Capture manuscript citation numbers in their own namespace. In particular,
+  % never let the reply's hidden .bbl overwrite the manuscript's numbers.
+  \let\bibcite\RRStoreMSCite
+  \externaldocument[ms-]{#1}%
+  \endgroup}
+% Explicit types work even when the manuscript does not load cleveref.
+% Supply the ORIGINAL manuscript label, without adding the internal ms- prefix.
+\newcommand{\mref}[1]{\ref*{ms-#1}}
+% Optional shortcut from earlier letters. Defer it so a local definition wins.
+\AtBeginDocument{\providecommand{\ReviewMSref}[1]{\hyperref[ms-#1]{\mref{#1}}}}
+\newcommand{\RRMSNamedRef}[2]{#1~\ref*{ms-#2}}
+\newcommand{\msec}[1]{\RRMSNamedRef{Section}{#1}}
+\newcommand{\mfig}[1]{\RRMSNamedRef{Fig.}{#1}}
+\newcommand{\mtab}[1]{\RRMSNamedRef{Table}{#1}}
+\newcommand{\meq}[1]{Eq.~(\ref*{ms-#1})}
+\newcommand{\mpage}[1]{p.~\pageref*{ms-#1}}
+% Reuse manuscript assets in place, with imported numbers and caption text.
+% No floating environment or counter changes: repeated assets are safe.
+\newcommand{\RRFinishFigureCaption}[1]{%
+  \begingroup
+    % A code below 1000 also detects a period immediately after a capital.
+    % Starting with the same code leaves an explicitly empty caption empty.
+    \sfcode`.=999 \sfcode`!=999 \sfcode`?=999 \spacefactor=999 %
+    #1\unskip
+    \ifnum\spacefactor=999\relax\else.\fi
+  \endgroup}
+\newcommand{\RRAssetCaption}[3]{%
+  {\small\textbf{#1 (revised manuscript).}\space
+    \IfNoValueTF{#3}{\nameref*{ms-#2}}{#3}\par}}
+\NewDocumentCommand{\mfigure}{O{width=.85\linewidth,height=.55\textheight,keepaspectratio} m m o}{%
+  \par\addvspace{\medskipamount}\noindent
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[#1]{#2}\par\smallskip
+    % Read the name field directly: \nameref can reset the final space factor.
+    \RRAssetCaption{\mfig{#3}}{#3}{\RRFinishFigureCaption{%
+      \IfNoValueTF{#4}{\getrefbykeydefault{ms-#3}{name}{??}}{#4}}}%
+  \end{minipage}\par\addvspace{\medskipamount}}
+\newsavebox{\RRTableBody}
+\NewDocumentCommand{\mtable}{O{\linewidth} m m o}{%
+  \RRRenderTable{#1}{\input{#2}}{#3}{#4}}
+\newcommand{\RRRenderTable}[4]{%
+  \par\addvspace{\medskipamount}\noindent
+  \begin{minipage}{\linewidth}
+    \centering
+    \RRAssetCaption{\mtab{#3}}{#3}{#4}\smallskip
+    \begin{lrbox}{\RRTableBody}#2\unskip\end{lrbox}%
+    \ifdim\wd\RRTableBody>#1\relax
+      \resizebox{#1}{!}{\usebox{\RRTableBody}}%
+    \else
+      \usebox{\RRTableBody}%
+    \fi\par
+  \end{minipage}\par\addvspace{\medskipamount}}
+% Execute only the selected table body, never the full manuscript.
+\newcommand{\RRImportedTableBody}[1]{%
+  \begingroup
+  \RenewDocumentCommand{\caption}{s o m}{}%
+  \RenewDocumentCommand{\label}{o m}{}%
+  #1%
+  \endgroup}
+% Proof-friendly automatic type names: preserve the number and type in text,
+% rather than relying on the reviewer opening a separate PDF.
+\newcommand{\RRMScref}[1]{\cref*{#1}}
+\newcommand{\RRMSCref}[1]{\Cref*{#1}}
+% Previous location commands remain available when the page is also needed.
+\newcommand{\mslocation}[2]{%
+  #1~\ref*{ms-#2} (revised manuscript, p.~\pageref*{ms-#2})}
+\newcommand{\msequation}[1]{%
+  Eq.~(\ref*{ms-#1}) (revised manuscript, p.~\pageref*{ms-#1})}
+
+% Full entries are generated by BibTeX + IEEEtran + bibentry.
+% Keep IEEEtran from replacing repeated authors with a dash: entries may be
+% printed separately, out of .bbl order, under different reviewer comments.
+\providecommand{\BIBentryALTinterwordspacing}{}
+\providecommand{\BIBentrySTDinterwordspacing}{}
+\providecommand{\BIBforeignlanguage}[2]{#2}
+\newcommand{\loadreplybib}[1]{%
+  \bibliographystyle{IEEEtran}%
+  \begingroup
+  \let\@bibitem\RRPlainBibitem
+  \let\@lbibitem\RRPlainLBibitem
+  \IfFileExists{ReplyControl.bib}{%
+    \if@filesw\immediate\write\@auxout{\string\citation{ReplyBibControl}}\fi
+    \nobibliography{#1,ReplyControl}%
+  }{\nobibliography{#1}}%
+  \endgroup}
+\newcommand{\RRFullEntry}[1]{%
+  \ifcsdef{BR@r@#1}{%
+    \begingroup
+    % bibentry normally creates cite.<key> anchors; suppress only these so that
+    % repeated full entries have distinct, comment-local targets of our own.
+    \let\hyper@natanchorstart\@gobble
+    \let\hyper@natanchorend\@empty
+    \bibentry{#1}.%
+    \endgroup
+  }{%
+    \nocite{#1}%
+    \textbf{[Bibliography entry pending: \texttt{\detokenize{#1}}]}%
+    \PackageWarning{replytools}{Entry #1 unavailable. Check the bib key and rerun BibTeX}%
+  }}
+
+% Reviewer-wide numbering, comment-local lists and targets.
+% Number assignment uses first occurrence within each reviewer, independently
+% of BibTeX's bibliography order. Repeated keys keep their reviewer number.
+\ExplSyntaxOn
+\tl_new:N \l_rr_source_tl
+\tl_new:N \l_rr_table_tl
+\int_new:N \l_rr_table_matches_int
+\tl_new:N \l_rr_candidate_tl
+\tl_new:N \l_rr_table_env_tl
+\seq_new:N \l_rr_table_labels_seq
+\cs_generate_variant:Nn \regex_extract_all:nnN { nVN }
+
+% Scan the manuscript without applying l3regex to its full token list.
+% Delimited arguments skip over balanced groups without expanding their contents.
+\cs_new_protected:Npn \rr_scan_begin:w #1 \begin #2
+  {
+    \quark_if_recursion_tail_stop:n {#2}
+    \str_case:nnF {#2}
+      {
+        {table}  {\rr_start_table:n {table}}
+        {table*} {\rr_start_table:n {table*}}
+      }
+      {\rr_scan_begin:w}
+  }
+\cs_new_protected:Npn \rr_start_table:n #1
+  {
+    \tl_set:Nn \l_rr_table_env_tl {#1}
+    \tl_clear:N \l_rr_candidate_tl
+    \rr_scan_end:w
+  }
+\cs_new_protected:Npn \rr_scan_end:w #1 \end #2
+  {
+    \quark_if_recursion_tail_stop:n {#2}
+    \tl_put_right:Nn \l_rr_candidate_tl {#1}
+    \tl_if_eq:NnTF \l_rr_table_env_tl {#2}
+      {\rr_check_candidate: \rr_scan_begin:w}
+      {
+        \tl_put_right:Nn \l_rr_candidate_tl {\end{#2}}
+        \rr_scan_end:w
+      }
+  }
+\cs_new_protected:Npn \rr_find_source_table:nn #1#2
+  {
+    \tl_clear:N \l_rr_table_tl
+    \int_zero:N \l_rr_table_matches_int
+    \file_if_exist:nTF {#1}
+      {
+        \file_get:nnN {#1} {\char_set_catcode_comment:n {37}} \l_rr_source_tl
+        \cs_set_protected:Npn \rr_check_candidate:
+          {
+            % Match labels only inside this table, including labels inside groups.
+            \regex_extract_all:nVN {\c{label}\s*\{([^{}]*)\}}
+              \l_rr_candidate_tl \l_rr_table_labels_seq
+            \seq_if_in:NnT \l_rr_table_labels_seq {#2}
+              {
+                \int_incr:N \l_rr_table_matches_int
+                \tl_set_eq:NN \l_rr_table_tl \l_rr_candidate_tl
+              }
+          }
+        \exp_after:wN \rr_scan_begin:w \l_rr_source_tl
+          \end{\q_recursion_tail} \begin{\q_recursion_tail} \q_recursion_stop
+        \int_compare:nNnTF {\l_rr_table_matches_int} = {1}
+          {
+            \regex_replace_once:nnN
+              { \A \s* \[[^\]]*\] }
+              {} \l_rr_table_tl
+          }
+          {
+            \tl_clear:N \l_rr_table_tl
+            \PackageError{replytools}
+              {Expected~one~table~with~label~#2~in~#1;
+               ~found~\int_use:N\l_rr_table_matches_int}
+              {Use~a~literal~label~inside~one~table~or~table*~environment.
+               ~Specify~the~source~file~containing~that~environment.}
+          }
+      }
+      {\PackageError{replytools}{Table~source~#1~not~found}{Check~the~source~path.}}
+  }
+\NewDocumentCommand \mtablefrom { O{\linewidth} m m o }
+  {
+    \group_begin:
+    \rr_find_source_table:nn {#2}{#3}
+    \tl_if_empty:NF \l_rr_table_tl
+      {\RRRenderTable{#1}
+        {\exp_args:NV \RRImportedTableBody \l_rr_table_tl}{#3}{#4}}
+    \group_end:
+  }
+\prop_new:N \g_rr_ref_numbers_prop
+\prop_new:N \g_rr_reviewer_counts_prop
+\seq_new:N \g_rr_comment_keys_seq
+\seq_new:N \g_rr_printed_keys_seq
+\seq_new:N \g_rr_ms_comment_keys_seq
+\seq_new:N \g_rr_ms_printed_keys_seq
+\seq_new:N \l_rr_ms_pending_seq
+\tl_new:N \l_rr_ms_separator_tl
+\clist_new:N \l_rr_ms_labels_clist
+\tl_new:N \l_rr_reviewer_tl
+\tl_new:N \l_rr_composite_tl
+\tl_new:N \l_rr_number_tl
+\tl_new:N \l_rr_separator_tl
+\seq_new:N \l_rr_pending_seq
+\cs_generate_variant:Nn \prop_get:NnNTF { NVNTF }
+\cs_generate_variant:Nn \prop_gput:Nnn { NVV }
+\cs_new_protected:Npn \rr_prefix_ms_labels:n #1
+  {
+    \clist_clear:N \l_rr_ms_labels_clist
+    \clist_map_inline:nn {#1}
+      { \clist_put_right:Nn \l_rr_ms_labels_clist {ms-##1} }
+  }
+\NewDocumentCommand \mcref { m }
+  {\rr_prefix_ms_labels:n {#1}\exp_args:NV \RRMScref \l_rr_ms_labels_clist}
+\NewDocumentCommand \Mcref { m }
+  {\rr_prefix_ms_labels:n {#1}\exp_args:NV \RRMSCref \l_rr_ms_labels_clist}
+% Standard BibTeX/IEEEtran writes \bibcite{key}{number} into the manuscript aux.
+% Reject unsupported citation data rather than silently printing a wrong number.
+% Support both IEEEtran and natbib citation formats.
+\NewDocumentCommand \RRStoreMSCite { m m }
+  {
+    \regex_match:nnTF { \A \s* [0-9]+ \s* \Z } {#2}
+      { \csgdef{RRMSbib@#1}{#2} }
+      {
+        \regex_extract_once:nnNTF
+          { \A \s* \{ \s* ([0-9]+) \s* \} }
+          {#2} \l_tmpa_seq
+          { \csxdef{RRMSbib@#1}{\seq_item:Nn \l_tmpa_seq {2}} }
+          { \PackageWarning{replytools}{Unsupported~manuscript~citation~data~for~#1} }
+      }
+  }
+\NewDocumentCommand \RRMSBibNumber { m }
+  {
+    \ifcsdef{RRMSbib@ms-#1}
+      { \csuse{RRMSbib@ms-#1} }
+      { \textbf{??}\PackageWarning{replytools}
+          {Manuscript~citation~#1~not~imported.~Compile~the~manuscript~including~BibTeX,
+           ~then~reload~its~aux} }
+  }
+\cs_new_protected:Npn \rr_record_ms_key:n #1
+  {
+    \ifdefempty{\CurrentCommentLabel}{ }
+      {
+        \seq_if_in:NnF \g_rr_ms_comment_keys_seq {#1}
+          { \seq_gput_right:Nn \g_rr_ms_comment_keys_seq {#1} }
+        \nocite{#1}
+      }
+  }
+\NewDocumentCommand \mcite { m }
+  {
+    \leavevmode [\tl_clear:N \l_rr_ms_separator_tl
+    \clist_map_inline:nn {#1}
+      {
+        \rr_record_ms_key:n {##1}
+        \tl_use:N \l_rr_ms_separator_tl
+        \ifdefempty{\CurrentCommentLabel}
+          { \RRMSBibNumber{##1} }
+          { \hyperlink{msbib:\CurrentCommentLabel :##1}{\RRMSBibNumber{##1}} }
+        \tl_set:Nn \l_rr_ms_separator_tl {,\space}
+      }
+    ]
+  }
+\cs_new_protected:Npn \rr_print_ms_entry:n #1
+  {
+    \rr_record_ms_key:n {#1}
+    \seq_if_in:NnF \g_rr_ms_printed_keys_seq {#1}
+      {
+        \par\noindent\hangindent=2.5em\hangafter=1
+        \ifdefempty{\CurrentCommentLabel}{ }
+          {\hypertarget{msbib:\CurrentCommentLabel :#1}{}}
+        [\RRMSBibNumber{#1}]\enspace\RRFullEntry{#1}\par
+        \seq_gput_right:Nn \g_rr_ms_printed_keys_seq {#1}
+      }
+  }
+\NewDocumentCommand \mbib { m }
+  { \begingroup\small\rr_print_ms_entry:n {#1}\endgroup }
+\NewDocumentCommand \RRPrintManuscriptReferences { }
+  {
+    \seq_clear:N \l_rr_ms_pending_seq
+    \seq_map_inline:Nn \g_rr_ms_comment_keys_seq
+      {\seq_if_in:NnF \g_rr_ms_printed_keys_seq {##1}
+        {\seq_put_right:Nn \l_rr_ms_pending_seq {##1}}}
+    \seq_if_empty:NF \l_rr_ms_pending_seq
+      {
+        \par\Needspace{5\baselineskip}\smallskip\noindent
+        \hypertarget{msrefs:\CurrentCommentLabel}{}
+        \bookmark[dest=msrefs:\CurrentCommentLabel,level=3]{Manuscript references}
+        \textbf{References~in~the~revised~manuscript}\par\nobreak
+        \begingroup\small
+        \seq_map_inline:Nn \l_rr_ms_pending_seq {\rr_print_ms_entry:n {##1}}
+        \endgroup
+      }
+  }
+\cs_new_protected:Npn \rr_ensure_key:n #1
+  {
+    \ifdefempty{\CurrentCommentLabel}
+      {\PackageError{replytools}{Reference~outside~a~numbered~comment}
+        {Place~reviewer~citations~inside~a~comment's~reply~environment.}}
+      { }
+    \tl_set:Nx \l_rr_reviewer_tl { \CurrentReviewer }
+    \tl_set:Nx \l_rr_composite_tl { \CurrentReviewer / #1 }
+    \prop_get:NVNTF \g_rr_ref_numbers_prop \l_rr_composite_tl \l_rr_number_tl
+      { }
+      {
+        \prop_get:NVNTF \g_rr_reviewer_counts_prop \l_rr_reviewer_tl \l_rr_number_tl
+          { \tl_set:Nx \l_rr_number_tl { \int_eval:n { \l_rr_number_tl + 1 } } }
+          { \tl_set:Nn \l_rr_number_tl { 1 } }
+        \prop_gput:NVV \g_rr_reviewer_counts_prop \l_rr_reviewer_tl \l_rr_number_tl
+        \prop_gput:NVV \g_rr_ref_numbers_prop \l_rr_composite_tl \l_rr_number_tl
+      }
+    \seq_if_in:NnF \g_rr_comment_keys_seq {#1}
+      { \seq_gput_right:Nn \g_rr_comment_keys_seq {#1} }
+    \nocite{#1}
+  }
+\NewDocumentCommand \RRResetCommentReferences { }
+  {
+    \seq_gclear:N \g_rr_comment_keys_seq \seq_gclear:N \g_rr_printed_keys_seq
+    \seq_gclear:N \g_rr_ms_comment_keys_seq \seq_gclear:N \g_rr_ms_printed_keys_seq
+  }
+\NewDocumentCommand \rcite { m }
+  {
+    \leavevmode [\tl_clear:N \l_rr_separator_tl
+    \clist_map_inline:nn {#1}
+      {
+        \rr_ensure_key:n {##1}
+        \tl_use:N \l_rr_separator_tl
+        \hyperlink{rrbib:\CurrentCommentLabel :##1}
+          {\mbox{\CurrentReviewer-\l_rr_number_tl}}
+        \tl_set:Nn \l_rr_separator_tl {,\space}
+      }
+    ]
+  }
+\cs_new_protected:Npn \rr_print_entry:n #1
+  {
+    \rr_ensure_key:n {#1}
+    \seq_if_in:NnF \g_rr_printed_keys_seq {#1}
+      {
+        \par\noindent
+        \hangindent=3.5em\hangafter=1
+        \hypertarget{rrbib:\CurrentCommentLabel :#1}{}
+        [\CurrentReviewer-\l_rr_number_tl]\enspace\RRFullEntry{#1}\par
+        \seq_gput_right:Nn \g_rr_printed_keys_seq {#1}
+      }
+  }
+\NewDocumentCommand \replyreferences { }
+  {
+    \RRPrintManuscriptReferences
+    \seq_clear:N \l_rr_pending_seq
+    \seq_map_inline:Nn \g_rr_comment_keys_seq
+      {
+        \seq_if_in:NnF \g_rr_printed_keys_seq {##1}
+          {\seq_put_right:Nn \l_rr_pending_seq {##1}}
+      }
+    \seq_if_empty:NF \l_rr_pending_seq
+      {
+        \par\Needspace{5\baselineskip}\smallskip\noindent
+        \hypertarget{refs:\CurrentCommentLabel}{}
+        \bookmark[dest=refs:\CurrentCommentLabel,level=3]{References}
+        \textbf{References~cited~in~this~response}\par\nobreak
+        \begingroup\small
+        \seq_map_inline:Nn \l_rr_pending_seq {\rr_print_entry:n {##1}}
+        \endgroup
+      }
+  }
+\NewDocumentCommand \replybib { m }
+  { \begingroup\small\rr_print_entry:n {#1}\endgroup }
+% One-argument replacement for the old manually typed two-argument macro.
+\NewDocumentCommand \msbib { m } { \replybib{#1} }
+\ExplSyntaxOff
+\makeatother
+% </ReplyTools style>
+% EDIT HERE
+
+\renewcommand{\PaperTitle}{}
+\renewcommand{\JournalName}{}
+\renewcommand{\PaperID}{}
+\renewcommand{\PaperAuthors}{}
+\renewcommand{\RevisionRound}{}
+\renewcommand{\OpeningStatement}{}
+
+% Optional: compile Manuscript.tex first, then enable the line below.
+% \loadmanuscript{Manuscript}
+
+\begin{document}
+% Optional: fill Ref.bib, enable the next line and run BibTeX after the first pass.
+% \loadreplybib{Ref}
+\makecover
+
+\reviewersection{R1}{Reviewer 1}
+
+\begin{reviewcommentbox}{R1-1}{com:R1-1}
+\TODO{Original comment}
+\end{reviewcommentbox}
+\begin{reply}
+\TODO{Your response}
+\begin{revisionbox}[{\TODO{Section, page and lines}}]
+\rev{\TODO{Revised text}}
+\end{revisionbox}
+\end{reply}
+
+\reviewersection{R2}{Reviewer 2}
+
+\begin{reviewcommentbox}{R2-1}{com:R2-1}
+\TODO{Original comment}
+\end{reviewcommentbox}
+\begin{reply}
+\TODO{Your response}
+\begin{revisionbox}[{\TODO{Section, page and lines}}]
+\rev{\TODO{Revised text}}
+\end{revisionbox}
+\end{reply}
+
+% Optional examples for use inside a reply:
+% \responseref{com:R1-1} or \revisionref[2]{com:R1-1}
+% \msec{sec:method}, \mfig{fig:flow}, \mtab{tab:results}, \meq{eq:model}
+% \mcite{key} keeps the manuscript number. \rcite{key} uses a reviewer number.
+\end{document}

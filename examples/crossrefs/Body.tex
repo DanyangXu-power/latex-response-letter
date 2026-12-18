@@ -1,0 +1,37 @@
+\section{Data}\label{sec:data}
+We use a fictional example to demonstrate citations \cite{demoA,demoB}.
+Figure~\ref{fig:split} and Table~\ref{tab:split} describe the same split.
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=.85\linewidth]{Split.pdf}
+  \caption{Training and test periods.}\label{fig:split}
+\end{figure}
+\begin{table}[ht]
+  \centering
+  \caption{Months in each period.}\label{tab:split}
+  \begin{tabular}{lrr}
+    \toprule
+    Period & First month & Last month\\
+    \midrule
+    Training & 1 & 9\\
+    Test & 10 & 12\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Evaluation}\label{sec:metric}
+The absolute error for day $t$ is
+\begin{equation}\label{eq:error}
+  e_t = |y_t - \hat{y}_t|.
+\end{equation}
+\begin{table*}[t]
+  \centering
+  \caption{Units of the forecast error.}\label{tab:units}
+  \begin{tabular}{ll}
+    \toprule
+    Metric & Unit\\
+    \midrule
+    Absolute error & MWh\\
+    \bottomrule
+  \end{tabular}
+\end{table*}

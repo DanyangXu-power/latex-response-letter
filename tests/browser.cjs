@@ -1,0 +1,126 @@
+/* Optional browser smoke test. Uses Playwright from your Node environment. */
+'use strict';
+const {chromium}=require('playwright');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const root=path.resolve(__dirname,'..');
+const url=process.argv[2]||pathToFileURL(path.join(root,'docs/index.html')).href;
+const work=fs.mkdtempSync(path.join(process.env.REPLYTOOLS_WORK||os.tmpdir(),'replytools-browser-'));
+
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined});
+  try{
+    const ctx=await browser.newContext({acceptDownloads:true, locale:'zh-CN',viewport:{width:1366,height:860}});
+    const p=await ctx.newPage(), errors=[], network=[];
+    p.setDefaultTimeout(6500);
+    p.on('pageerror',e=>errors.push(e.message));
+    p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160));});
+    p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.isNavigationRequest())network.push(r.url());});
+    p.on('dialog',dialog=>dialog.accept());
+    const action=(a,suffix='')=>p.locator('[data-action="'+a+'"]'+suffix).first();
+    const download=async(ctrl,name,compare=true)=>{
+      const [d]=await Promise.all([p.waitForEvent('download'),ctrl.click()]);
+      assert.equal(d.suggestedFilename(),name);
+      const file=path.join(work,name);
+      await d.saveAs(file);
+      if(compare)assert.deepEqual(fs.readFileSync(file),fs.readFileSync(path.join(root,'docs/downloads',name)));
+      return file;
+    };
+    const field=(key,i=0)=>p.locator('[data-field="'+key+'"]').nth(i);
+    const go=async route=>{
+      await p.locator('nav a[href="#'+route+'"]').click();
+      await p.locator({guide:'.walk',builder:'.editor-grid',commands:'#entries',check:'#report'}[route]).waitFor({state:'attached'});
+    };
+    await p.goto(url);
+    await p.locator('.walk').waitFor();
+    assert.equal(await p.locator('.lessonsteps button').count(),3);
+    await p.locator('.area1').click();
+    assert.match(await p.locator('#stepbody pre').textContent(),/\\begin\{reply\}/);
+    await p.locator('.step2').click();
+    assert.match(await p.locator('#stepbody pre').textContent(),/\\rev\{/);
+    await action('copy-pair').click();
+    await p.locator('#toast.shown').waitFor();
+    await action('mode','[data-mode="1"]').click();
+    assert.match(await p.locator('#steps').textContent(),/pdflatex Response_Letter.tex/);
+    const [pdf]=await Promise.all([p.waitForEvent('popup'),action('pdf').click()]);
+    await pdf.waitForLoadState('domcontentloaded');
+    assert.ok(pdf.url().startsWith('blob:')||pdf.url().endsWith('Example.pdf'),pdf.url());await pdf.close();
+    await download(action('blank'),'ReplyTools.zip');
+    await action('choices').click();await download(action('blank-tex'),'Response_Letter.tex');
+    await download(p.locator('.assetlinks [data-action=example]'),'Example.zip');
+    await download(action('crossrefs'),'Crossrefs.zip');
+    await go('builder');
+    await field('title').fill('PRIVATE TEST & 20%');
+    await field('authors').fill('A_T #2');
+    await field('id').fill('DEMO-02');
+    await field('opening').fill('Thank you for your comments.');
+    await action('inc','[data-group="R1"]').click();
+    await p.locator('[data-count=R2]').fill('14');await p.locator('[data-count=R2]').press('Tab');
+    assert.equal(await p.locator('[data-count=R2]').inputValue(),'14');
+    await action('add-editor').click();
+    await action('add-group').click();
+    await action('remove-group','[data-group="R3"]').click();
+    await action('open','[data-group="R1"]').click();
+    await p.locator('#general').check();
+    await field('overview').fill('A general comment.');
+    await field('answer').fill('Thank you.');
+    await field('comment').fill('Was 15% of the data withheld?');
+    await field('reply').fill('R&D with score_3 and $5. <em>Plain</em>');
+    await field('location').fill('Section 4 [A]');
+    await field('text').fill('First paragraph.\n\nNext paragraph.');
+    await action('add-rev').click();
+    await field('location',1).fill('Page 4');
+    await field('text',1).fill('Another change.');
+    await action('next').click();await action('remove-rev').click();
+    await action('add-item').click();await action('remove-item').click();
+    await action('previous').click();
+    await action('preview').click();
+    const source=await p.locator('.editor pre').textContent();
+    for(const term of ['PRIVATE TEST \\& 20\\%','R\\&D','A\\_T \\#2','com:R2-14','com:E-1','\\begin{reviewoverview}','\\textless{}em\\textgreater{}','Another change.'])assert.ok(source.includes(term),term);
+    await download(action('project'),'Response_Letter.zip',false);
+    const backup=await download(action('save'),'ReplyTools-draft.json',false);
+    const local=await download(p.locator('footer [data-action="offline"]'),'ReplyTools.html',false);
+    assert.ok(!fs.readFileSync(local,'utf8').includes('PRIVATE TEST'));
+    const localPage=await ctx.newPage();await localPage.goto(pathToFileURL(local).href);await localPage.locator('.walk').waitFor();
+    await localPage.close();
+    await action('reset').click();assert.equal(await field('title').inputValue(),'');
+    await p.locator('#import').setInputFiles(backup);
+    await p.waitForFunction(()=>document.querySelector('[data-field=title]').value.includes('PRIVATE TEST'));
+    await action('preview').click();assert.equal(await p.locator('.editor pre').textContent(),source);
+    await action('form').click();await field('title').fill('中文标题');
+    assert.match(await p.locator('#stats').textContent(),/XeLaTeX/);
+    await go('commands');
+    await action('setup').click();
+    await download(action('latexmkrc'),'latexmkrc');
+    await action('close').click();
+    await action('publisher','[data-publisher="IEEE"]').click();
+    assert.match(await p.locator('#numbering').textContent(),/Table II/);
+    await p.locator('#search').fill('\\mtablefrom');
+    assert.equal(await p.locator('.command').count(),1);
+    await action('filter','[data-cat="4"]').click();
+    await action('clear-search').click();assert.ok(await p.locator('.command').count()>=18);
+    await go('check');await action('draft-check').click();
+    assert.match(await p.locator('#report').textContent(),/17 条意见/);
+    await p.locator('#texfile').setInputFiles(path.join(root,'examples/Example.tex'));
+    await p.locator('.success').waitFor();
+    await p.locator('#texfile').setInputFiles(path.join(root,'docs/downloads/Response_Letter.tex'));
+    await p.locator('.warn').waitFor();
+    assert.match(await p.locator('#report').textContent(),/8 个待填项/);
+    await p.locator('summary').first().click();
+    await action('lang').click();assert.ok((await p.locator('h1').textContent()).includes('Preflight'));
+    for(const width of [320,390,768,1024,1366]){
+      await p.setViewportSize({width,height:840});
+      for (const route of ['guide','builder','commands','check']){
+        await go(route);
+        const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+        assert.ok(overflow<=1,'Horizontal overflow '+width+' '+route+' '+overflow);
+      }
+    }
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(network,[]);
+    console.log('Browser checks passed. Local fixtures:',work);
+  } finally {await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

@@ -1,0 +1,51 @@
+% First build Split.tex, then build the paper named below (including BibTeX).
+% Change Paper_IEEE to Paper_Elsevier to test the numeric natbib variant.
+\documentclass[11pt,a4paper]{article}
+\usepackage{replytools}
+\loadmanuscript{Paper_IEEE}
+\renewcommand{\PaperTitle}{A Worked Example of Cross-References}
+\renewcommand{\PaperID}{DEMO-02}
+\renewcommand{\OpeningStatement}{This example uses fictional references to demonstrate the two numbering systems.}
+
+\begin{document}
+\loadreplybib{Demo}
+\makecover
+\reviewersection{R1}{Reviewer 1}
+\begin{reviewcommentbox}[Two numbering systems]{R1-1}{com:R1-1}
+Which reference describes the evaluation period?
+\end{reviewcommentbox}
+\begin{reply}
+The same source is numbered \mcite{demoB} in the manuscript and \rcite{demoB} in this reply.
+See \msec{sec:data} on \mpage{sec:data}.
+\begin{revisionbox}[\mfig{fig:split} and \mtab{tab:split}]
+\rev{The last three months were held out for testing.}
+\mfigure[width=.68\linewidth]{Split.pdf}{fig:split}
+\mtablefrom{Body.tex}{tab:split}
+\end{revisionbox}
+\end{reply}
+
+\begin{reviewcommentbox}[Repeat a source]{R1-2}{com:R1-2}
+How did you calculate the error?
+\end{reviewcommentbox}
+\begin{reply}
+We give the definition in \meq{eq:error} and the units in \mtab{tab:units}.
+The first reference retains its number in this pair \rcite{demoB,demoA}.
+\end{reply}
+
+\reviewersection{R2}{Reviewer 2}
+\begin{reviewcommentbox}[Reuse the number]{R2-1}{com:R2-1}
+Please show the equation and its units here.
+\end{reviewcommentbox}
+\begin{reply}
+We use the test period in \responseref{com:R1-1}. This reviewer's first source is \rcite{demoA}.
+\begin{revisionbox}[\msec{sec:metric}]
+\begin{equation*}
+\rev{e_t = |y_t-\hat{y}_t|} \tag{\mref{eq:error}}
+\end{equation*}
+\end{revisionbox}
+\begin{revisionbox}[\mtab{tab:units}]
+\mtablefrom{Body.tex}{tab:units}
+\end{revisionbox}
+For the units, see \revisionref[2]{com:R2-1}.
+\end{reply}
+\end{document}

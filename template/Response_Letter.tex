@@ -1,0 +1,55 @@
+% !TeX program = pdflatex
+% ReplyTools | Compile twice with pdfLaTeX to update contents and links.
+% 1. Enter the title. Empty optional fields stay off the cover.
+% 2. Replace each whole \TODO{...} with your text. Keep \rev{...} for changes.
+% 3. Copy a comment + reply together. Update BOTH R1-1 and com:R1-1.
+%    Delete revisionbox for a clarification or repeat it for multiple changes.
+\documentclass[11pt,a4paper]{article}
+% Chinese text: switch to XeLaTeX and uncomment the next line.
+% \usepackage[UTF8,scheme=plain]{ctex}
+\usepackage{replytools}
+
+\renewcommand{\PaperTitle}{}
+\renewcommand{\JournalName}{}
+\renewcommand{\PaperID}{}
+\renewcommand{\PaperAuthors}{}
+\renewcommand{\RevisionRound}{}
+\renewcommand{\OpeningStatement}{}
+
+% Optional: compile Manuscript.tex first, then enable the line below.
+% \loadmanuscript{Manuscript}
+
+\begin{document}
+% Optional: fill Ref.bib, enable the next line and run BibTeX after the first pass.
+% \loadreplybib{Ref}
+\makecover
+
+\reviewersection{R1}{Reviewer 1}
+
+\begin{reviewcommentbox}{R1-1}{com:R1-1}
+\TODO{Original comment}
+\end{reviewcommentbox}
+\begin{reply}
+\TODO{Your response}
+\begin{revisionbox}[{\TODO{Section, page and lines}}]
+\rev{\TODO{Revised text}}
+\end{revisionbox}
+\end{reply}
+
+\reviewersection{R2}{Reviewer 2}
+
+\begin{reviewcommentbox}{R2-1}{com:R2-1}
+\TODO{Original comment}
+\end{reviewcommentbox}
+\begin{reply}
+\TODO{Your response}
+\begin{revisionbox}[{\TODO{Section, page and lines}}]
+\rev{\TODO{Revised text}}
+\end{revisionbox}
+\end{reply}
+
+% Optional examples for use inside a reply:
+% \responseref{com:R1-1} or \revisionref[2]{com:R1-1}
+% \msec{sec:method}, \mfig{fig:flow}, \mtab{tab:results}, \meq{eq:model}
+% \mcite{key} keeps the manuscript number. \rcite{key} uses a reviewer number.
+\end{document}

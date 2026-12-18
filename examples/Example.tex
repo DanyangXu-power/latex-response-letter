@@ -1,0 +1,50 @@
+% Fictional example. The dates illustrate how to quote a revision.
+\documentclass[11pt,a4paper]{article}
+\usepackage{replytools}
+\renewcommand{\PaperTitle}{Forecasting Daily Demand}
+\renewcommand{\PaperID}{DEMO-01}
+\renewcommand{\PaperAuthors}{}
+\renewcommand{\JournalName}{Illustrative example}
+\renewcommand{\RevisionRound}{1}
+\renewcommand{\OpeningStatement}{Thank you for your comments. We have clarified the evaluation period and defined the error metric. Below we respond to each comment and quote the revised passages.}
+
+\begin{document}
+\makecover
+\reviewersection{R1}{Reviewer 1}
+
+\begin{reviewcommentbox}[Test set]{R1-1}{com:R1-1}
+Please clarify how the test set was selected.
+\end{reviewcommentbox}
+\begin{reply}
+We now give the dates of the split and explain which observations were held out for testing.
+\begin{revisionbox}[Section 2, p.~4, lines 8--10]
+\rev{We trained the model on data from January to September and reserved October to December for testing.}
+\end{revisionbox}
+\end{reply}
+
+\begin{reviewcommentbox}[Test data]{R1-2}{com:R1-2}
+Did the training set include any test observations?
+\end{reviewcommentbox}
+\begin{reply}
+No. Training ended on September 30, and testing began on October 1. The two periods do not overlap. See also the passage quoted in \revisionref{com:R1-1}.
+\end{reply}
+
+\reviewersection{R2}{Reviewer 2}
+\begin{reviewoverview}
+The comparison would be easier to interpret if the paper defined the error metric and gave its units.
+\end{reviewoverview}
+\generalresponse We have added the definition in the methods and the units in the results.
+
+\begin{reviewcommentbox}[Metric and units]{R2-1}{com:R2-1}
+What does MAE mean in the results table? What are its units?
+\end{reviewcommentbox}
+\begin{reply}
+MAE denotes mean absolute error. We averaged the absolute differences between daily forecasts and observations. Both quantities are measured in MWh, so the error has the same unit.
+\begin{revisionbox}[Section 2, p.~4, lines 12--13]
+\rev{The mean absolute error (MAE) is the average absolute difference between forecast and observed daily energy demand.}
+\end{revisionbox}
+\begin{revisionbox}[Table 1, p.~5, column 3]
+\rev{MAE (MWh)}
+\end{revisionbox}
+\end{reply}
+\end{document}

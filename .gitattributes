@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.pdf binary
+*.zip binary
+*.png binary
+docs/index.html linguist-generated=true
+docs/downloads/** linguist-generated=true
+template/Response_Letter.tex linguist-generated=true

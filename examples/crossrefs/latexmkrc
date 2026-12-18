@@ -1,0 +1,14 @@
+# Optional: build only the fixed files shipped with the cross-reference demo.
+# Skip this file inside the child builds, preventing recursive invocation.
+# Replace this demo configuration when switching to your own paper.
+if (-f 'Linked_Letter.tex' && -f 'Split.tex') {
+    open my $letter, '<', 'Linked_Letter.tex' or die "Cannot read Linked_Letter.tex: $!";
+    my ($paper) = map { /^\s*\\loadmanuscript\{(Paper_IEEE|Paper_Elsevier)\}/ } <$letter>;
+    close $letter;
+    if ($paper) {
+        for my $target ('Split.tex', "$paper.tex") {
+            system('latexmk', '-norc', '-pdf', '-interaction=nonstopmode', '-halt-on-error', $target)
+                == 0 or die "Build failed for $target";
+        }
+    }
+}
